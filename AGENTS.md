@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Lists, tasks and profiles are read and written from the browser with the Lovable Cloud client in `src/lib/todos.ts`; row-level security is the access control, and `user_id` comes from the database default, never from client input. Why: one enforcement point, no duplicated server checks.
+- Signed-in pages live under `src/routes/_authenticated/` (client-only gate); `/`, `/auth` and `/reset-password` stay public. Why: the session lives in browser storage.
+- The open list is the `list` search param on `/lists`. Why: shareable, back-button friendly, and it drives the phone's two-screen layout.
+- Text limits and cleaning live in `src/lib/text.ts` and mirror the database CHECK constraints. Why: keep form limits and stored limits in step.
+- `src/routes/__root.tsx` holds the only `onAuthStateChange` listener. Why: extra listeners thrash the cache on token refresh.
