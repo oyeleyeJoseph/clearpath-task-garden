@@ -1,52 +1,131 @@
-# Clearpath Task Garden
+# Tasklane
 
-Build a modern, professional and responsive To-Do List Web Application for the ATF AI Challenge 2026 Team Warm-Up Exercise.
+**Get things done, one lane at a time.**
 
-The application should allow users to create accounts, log in securely and manage their personal task lists.
+Tasklane is a responsive to-do list web application built for the **ATF AI Challenge 2026 Team Warm-Up Exercise**. People create an account, sign in, and manage their own private task lists from a desktop or a phone. All lists and tasks are stored in a server-side database, and each account can reach only its own data.
 
-Required features:
+- **Live application:** https://clearpath-task-garden.lovable.app
+- **GitHub repository:** https://github.com/oyeleyeJoseph/clearpath-task-garden
 
-User registration, login and logout.
+## Key features
 
-Persistent authentication sessions.
+- **Registration** with email, password and a display name.
+- **Login and logout**, plus a "forgot password" flow that emails a reset link.
+- **Persistent sessions**: a signed-in user stays signed in across reloads and browser restarts, with automatic token refresh.
+- **Private accounts**: every list, task and profile belongs to one account and is invisible to all others.
+- **Task lists**: create, rename and delete lists. Deleting a list also deletes its tasks.
+- **Tasks**: add, edit and delete tasks within a list.
+- **Complete and reopen**: tick a task off or reopen it; completed tasks are visually distinct from outstanding ones.
+- **Outstanding counts**: each list shows how many of its tasks are still open.
+- **Responsive layout**: side-by-side lists and tasks on desktop, a two-screen flow on phones.
 
-Create, rename and delete task lists.
+## Technology stack
 
-Add, edit and delete tasks.
+| Area | Technology |
+| --- | --- |
+| Language | TypeScript |
+| UI | React 19 |
+| Framework and routing | TanStack Start, TanStack Router (file-based routes in `src/routes/`) |
+| Data fetching and caching | TanStack Query |
+| Styling | Tailwind CSS v4, Radix UI primitives, `lucide-react` icons, `sonner` toasts |
+| Backend | Lovable Cloud: PostgreSQL database and authentication, accessed with `@supabase/supabase-js` |
+| Schema migrations | SQL migrations in `drizzle/migrations/` (Drizzle Kit) |
+| Build tooling | Vite 8 with `@lovable.dev/vite-tanstack-config` |
+| Tests | Vitest, Testing Library, jsdom |
+| Code quality | ESLint, Prettier |
+| Package manager | Bun (`bun.lock`) |
 
-Mark tasks as completed and reopen them.
+## Database and authentication
 
-Visually distinguish completed and outstanding tasks.
+### Authentication
 
-Display the number of outstanding tasks in each list.
+- Email and password accounts, handled by Lovable Cloud authentication through `@supabase/supabase-js`.
+- Sign-up collects a display name and enforces a minimum password length of 8 characters in the form.
+- After sign-up the app tells the user a confirmation link was emailed, which they open to finish creating the account.
+- The session is persisted in browser storage and refreshed automatically.
+- Signed-in pages live under `src/routes/_authenticated/`. That route checks the current user before loading and redirects to `/auth` when nobody is signed in. `/`, `/auth` and `/reset-password` are public.
 
-Store all lists and tasks securely in the server-side database.
+### Database
 
-Ensure users can only access and modify their own data.
+Three tables in the `public` schema, all with row-level security (RLS) enabled:
 
-Responsive interface for desktop and mobile devices.
+| Table | Purpose | Notable columns |
+| --- | --- | --- |
+| `profiles` | One row per account | `id` (references the auth user), `display_name` (up to 60 characters) |
+| `task_lists` | A user's lists | `user_id`, `name` (1 to 80 characters) |
+| `tasks` | Tasks inside a list | `list_id` (references `task_lists`, cascade delete), `user_id`, `title` (1 to 300 characters), `completed`, `completed_at` |
 
-Use Lovable Cloud for authentication and database storage.
+- `user_id` on lists and tasks defaults to the signed-in user in the database. The application never sends a user id.
+- A `profiles` row is created by a database trigger when an account is created.
+- Length limits are enforced twice: in the forms (`src/lib/text.ts`) and by `CHECK` constraints in the database.
+- All reads and writes go through `src/lib/todos.ts`. There is no custom API layer; the database policies are the access control.
 
-Prioritise security, usability, reliability and a clean professional design. Build all mandatory features before considering optional enhancements.
+## Local installation and development
 
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/69e8895d-bcaa-4ed1-9075-6f33e0838c61).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Prerequisites: [Bun](https://bun.sh) and Git.
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+git clone https://github.com/oyeleyeJoseph/clearpath-task-garden.git
+cd clearpath-task-garden
+bun install
+bun run dev
 ```
+
+Then open the local address printed in the terminal.
+
+Available scripts (from `package.json`):
+
+| Command | What it does |
+| --- | --- |
+| `bun run dev` | Starts the development server |
+| `bun run build` | Creates a production build |
+| `bun run build:dev` | Creates a build in development mode |
+| `bun run preview` | Serves the production build locally |
+| `bun run test` | Runs the test suite once (Vitest) |
+| `bun run test:watch` | Runs the tests in watch mode |
+| `bun run lint` | Runs ESLint |
+| `bun run format` | Formats the code with Prettier |
+
+There is no local database: a local run connects to the same hosted Lovable Cloud backend as the live application. The files in `drizzle/` and the generated files in `src/integrations/supabase/` are managed by Lovable and should not be edited by hand.
+
+## Environment variables
+
+The application reads its backend connection details from the `.env` file at the project root, which is included in the repository, so no extra setup is needed after cloning:
+
+| Variable | Used by | Purpose |
+| --- | --- | --- |
+| `VITE_SUPABASE_URL` | Browser | Backend URL |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Browser | Publishable (public) API key |
+| `VITE_SUPABASE_PROJECT_ID` | Browser | Backend project identifier |
+| `SUPABASE_URL` | Server rendering | Backend URL |
+| `SUPABASE_PUBLISHABLE_KEY` | Server rendering | Publishable (public) API key |
+| `SUPABASE_PROJECT_ID` | Server rendering | Backend project identifier |
+
+These values are public by design: the publishable key identifies the project and grants nothing on its own, because every table is protected by row-level security. No private key is needed to run the application, and none is stored in this repository. Never add a service-role key or any other secret to `.env` or to a `VITE_` variable.
+
+## Security and privacy
+
+- **Row-level security on every table.** Each of `SELECT`, `INSERT`, `UPDATE` and `DELETE` has its own policy, limited to signed-in users, that requires the row's owner to be the current user.
+- **Ownership through the parent list.** Creating or moving a task additionally requires that its `list_id` points to a list owned by the same user, so a task cannot be attached to someone else's list.
+- **No client-supplied ownership.** `user_id` comes from the database default, so it cannot be forged by editing a request.
+- **Changing an id reveals nothing.** Opening another account's list or task id in a URL or API request returns no rows, because the policies filter by owner.
+- **Signed-out visitors see no private data.** Requests without a session return empty results for all three tables.
+- **Restricted trigger function.** The function that creates profiles runs with a fixed `search_path` and cannot be executed by signed-out or signed-in users directly.
+- **Input limits.** Text is trimmed and length-checked in the forms and again by database constraints.
+- **Password reset without account disclosure.** The reset form shows the same confirmation whether or not an account exists for the address.
+- **Data collected.** Email address, display name, and the lists and tasks a user creates. Nothing else is stored by the application.
+
+A read-only security audit and a code-level security scan were run against these points and reported no issues.
+
+## Known limitations
+
+- Sign-in is by email and password only; no social or single sign-on providers are set up.
+- A list loads at most 1,000 tasks.
+- Changes made on one device appear on another after a reload or refetch, not instantly; there is no live sync.
+- Signed-in pages are rendered in the browser only, because the session is kept in browser storage.
+- Automated tests cover routing and text validation; the access rules were verified by audit rather than by an automated two-account test.
+- Tasks have a title and a completed state only: no due dates, priorities, reminders or sharing.
+
+## Acknowledgements
+
+Built with [Lovable](https://lovable.dev) for the ATF AI Challenge 2026 Team Warm-Up Exercise.
