@@ -90,7 +90,7 @@ There is no local database: a local run connects to the same hosted Lovable Clou
 
 ## Environment variables
 
-The application reads its backend connection details from the `.env` file at the project root, which is included in the repository, so no extra setup is needed after cloning:
+The application reads its backend connection details from environment variables. For local development, create a `.env` file in the project root using `.env.example` as a template. The actual `.env` file is excluded from version control and must not be committed to the repository.
 
 | Variable | Used by | Purpose |
 | --- | --- | --- |
